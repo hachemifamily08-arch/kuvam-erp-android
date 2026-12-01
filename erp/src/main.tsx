@@ -15,7 +15,15 @@ try {
 // Garde l'application sur l'appareil pour pouvoir l'ouvrir sans réseau.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js").then((reg) => reg.update()).catch(() => {});
+  });
+  // Nouvelle version installée : on recharge une seule fois pour ne pas rester sur une ancienne version de l'application.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    window.location.reload();
   });
 }
 

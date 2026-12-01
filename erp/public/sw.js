@@ -3,7 +3,7 @@
 // - Pages : réseau d'abord, sinon la dernière version gardée.
 // - Les données ne passent pas par ici : Firestore gère son propre cache hors ligne.
 
-const CACHE = "kuvam-erp-v2";
+const CACHE = "kuvam-erp-v3";
 const SHELL = ["/", "/index.html", "/patron.html", "/ouvrier.html", "/icon.svg", "/manifest.webmanifest", "/patron.webmanifest", "/ouvrier.webmanifest", "/__/firebase/init.json"];
 
 /** Page HTML à servir selon l'application (ERP, Patron, Atelier). */
