@@ -19,9 +19,13 @@ export interface ParsedReceipt {
   date: string | null; // AAAA-MM-JJ
   reference: string;
   lines: ReceiptLine[];
+  /** Total TTC lu en bas du ticket, s'il a été trouvé. */
+  total: number | null;
+  /** true : la somme quantité × prix des lignes retombe sur le total du ticket (lecture très fiable). */
+  consistent: boolean;
 }
 
-const SKIP_ANY = /total|tva|timbre|netapayer|net a payer|montant|remise|acompte|versement/;
+const SKIP_ANY = /recus|rendu|a payer|total|ttc|tva|timbre|netapayer|net a payer|montant|remise|acompte|versement/;
 const SKIP = /\b(total|t\.?v\.?a|ttc|h\.?t\b|timbre|net a payer|montant|remise|rabais|solde|acompte|versement|reste|date|tel|t[ée]l[ée]phone|fax|adresse|n\.?i\.?f|n\.?i\.?s|r\.?c\b|a\.?i\b|rib|ccp|signature|cachet|merci|designation|d[ée]signation|quantit[ée]|qte|prix|unitaire|client|fournisseur|facture|bon de|bon n|page|arr[êe]t[ée]|mode de|paiement|especes|cheque)\b/i;
 
 const UNITS: [RegExp, string][] = [
@@ -82,14 +86,15 @@ function pickNumbers(tail: string[]): { qty: number; unit_price: number; total?:
     if (v.length >= 3) {
       const [q, p, t] = v.slice(-3);
       if (q > 0 && p > 0 && close(q * p, t)) r = { score: 10, qty: q, unit_price: p, total: t, ok: true };
-      else r = { score: 1, qty: q, unit_price: p, total: t, ok: false };
+      else r = { score: 1, qty: v[0], unit_price: t, ok: false };
     } else if (v.length === 2) {
       const [a, b] = v;
       r = { score: 2, qty: a, unit_price: b, ok: false };
     } else {
       r = { score: 1, qty: 1, unit_price: v[0], ok: false };
     }
-    r.score -= c.merges * 0.5;
+    // 4 nombres ou plus (ex. « 3 1 4 300,00 ») : « 4 300,00 » est un prix ; sinon (« 10 450,00 ») on ne fusionne pas
+    r.score += (r.ok || tail.length < 4 ? -0.5 : 0.5) * c.merges;
     if (!best || r.score > best.score) best = r;
   }
   return best && best.unit_price > 0 && best.qty > 0 ? best : null;
@@ -108,7 +113,7 @@ export function findDate(text: string): string | null {
 
 export function parseReceipt(text: string): ParsedReceipt {
   const rows = text.split(/\r?\n/).map((l) => l.replace(/[|_~=]+/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const res: ParsedReceipt = { supplier: "", date: null, reference: "", lines: [] };
+  const res: ParsedReceipt = { supplier: "", date: null, reference: "", lines: [], total: null, consistent: false };
 
   for (const row of rows) {
     if (!res.date) res.date = findDate(row);
@@ -120,10 +125,17 @@ export function parseReceipt(text: string): ParsedReceipt {
   // Fournisseur : première ligne qui ressemble à un nom (au moins 4 lettres, pas un mot-clé)
   for (const row of rows.slice(0, 6)) {
     const letters = (row.match(/[A-Za-zÀ-ÿ]/g) ?? []).length;
-    if (letters >= 4 && !SKIP.test(row) && !/\d{4,}/.test(row)) { res.supplier = row.replace(/[^A-Za-zÀ-ÿ0-9&' .\-]/g, "").trim(); break; }
+    if (letters >= 4 && !SKIP.test(row) && !/\d{4,}/.test(row) && looksLikeText(row)) { res.supplier = row.replace(/[^A-Za-zÀ-ÿ0-9&' .\-]/g, "").trim(); break; }
   }
 
+  const letters = (t: string) => (t.match(/[A-Za-zÀ-ÿ]/g) ?? []).length;
+  let pending: string | null = null;
   for (const row of rows) {
+    if (/total|a payer|à payer|net a payer/i.test(norm(row)) && /ttc|payer|general/i.test(norm(row))) {
+      const m = /(\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:da|dzd)?\s*$/i.exec(row);
+      if (m && res.total === null) res.total = toNumber(m[1].replace(/ /g, ""));
+      continue;
+    }
     if (SKIP.test(row) || SKIP_ANY.test(norm(row))) continue;
     const toks = row.split(" ");
     const tail: string[] = [];
@@ -133,11 +145,22 @@ export function parseReceipt(text: string): ParsedReceipt {
       i--;
     }
     let desc = toks.slice(0, i).join(" ");
-    if ((desc.match(/[A-Za-zÀ-ÿ]/g) ?? []).length < 3) continue;
-    const nums = pickNumbers(tail);
-    if (!nums) continue;
+    const nums = tail.length ? pickNumbers(tail) : null;
+    if (!nums || letters(desc) < 3) {
+      // ligne de texte sans prix : suite de la désignation précédente, ou début de la suivante
+      const t = row.replace(/[\s.:;,\-_]+$/, "");
+      if (letters(t) >= 6 && !nums) pending = t;
+      else if (letters(t) >= 1 && letters(t) < 8 && !nums && res.lines.length) {
+        const last = res.lines[res.lines.length - 1];
+        last.description = (last.description + " " + t).trim();
+      }
+      continue;
+    }
     desc = desc.replace(/^\s*\d{1,3}\s*[.\-)]\s*/, "").replace(/^\d{1,2}\s+(?=[A-Za-zÀ-ÿ])/, "").replace(/[\s.:;,\-_]+$/, "").trim();
     if (!desc) continue;
+    if (pending && letters(desc) < 8) desc = (pending + " " + desc).trim();
+    if (!looksLikeText(desc)) { pending = null; continue; }
+    pending = null;
     res.lines.push({
       description: desc,
       qty: nums.qty,
@@ -146,6 +169,13 @@ export function parseReceipt(text: string): ParsedReceipt {
       unit: guessUnit(row),
       confidence: nums.ok ? "ok" : "bas",
     });
+  }
+  if (res.total !== null && res.lines.length) {
+    const sum = res.lines.reduce((t, l) => t + l.qty * l.unit_price, 0);
+    if (close(sum, res.total)) {
+      res.consistent = true;
+      for (const l of res.lines) l.confidence = "ok";
+    }
   }
   return res;
 }
@@ -180,4 +210,16 @@ export function bestMatch<T extends { id: string; name: string }>(description: s
     if (!best || s > best.score) best = { item, score: s };
   }
   return best && best.score >= 0.5 ? best : null;
+}
+
+/** Écarte le bruit de l'OCR (taches, tampon, pliures) : une désignation doit contenir un vrai mot et peu de symboles bizarres. */
+export function looksLikeText(t: string): boolean {
+  if (!/[A-Za-zÀ-ÿ]{3,}/.test(t)) return false;
+  const odd = (t.match(/[^A-Za-zÀ-ÿ0-9 *x×.,'"°\-\/+()]/g) ?? []).length;
+  return odd / t.length < 0.07;
+}
+
+/** Note d'une lecture (pour choisir la meilleure passe) : lignes avec prix, lignes fiables, total retrouvé. */
+export function scoreReceipt(r: ParsedReceipt): number {
+  return r.lines.length * 2 + r.lines.filter((l) => l.confidence === "ok").length + (r.consistent ? 20 : 0) + (r.supplier ? 1 : 0);
 }

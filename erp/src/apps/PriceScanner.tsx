@@ -1,7 +1,7 @@
 // Lecteur de bons : photo du bon fournisseur → lecture du texte → l'utilisateur vérifie → matières et prix
 // sont ajoutés à la bibliothèque. Rien n'est enregistré avant le bouton « Enregistrer ».
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useAuth, authErrorMessage } from "../auth/AuthProvider";
 import { saveScannedPrices } from "../data/priceLibrary";
@@ -39,6 +39,8 @@ export function PriceScanner({ materials, costs, suppliers, onClose, onSaved }: 
   const [rows, setRows] = useState<Row[]>([]);
   const [rawText, setRawText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
   const cam = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLInputElement>(null);
 
@@ -49,6 +51,7 @@ export function PriceScanner({ materials, costs, suppliers, onClose, onSaved }: 
   const read = async (f: File | undefined) => {
     if (!f) return;
     setError(null);
+    setPhotoUrl(URL.createObjectURL(f));
     setStep("reading");
     setProgress({ pct: 0, label: "Préparation…" });
     try {
@@ -114,7 +117,7 @@ export function PriceScanner({ materials, costs, suppliers, onClose, onSaved }: 
         {step === "choose" && (
           <div className="space-y-3">
             <p className="text-sm text-stone-600 dark:text-stone-300">
-              Photographiez le bon ou la facture du fournisseur à plat, bien éclairé, sans ombre. Le téléphone lit les désignations et les prix ;
+              Photographiez le ticket à plat, de face, de près (le papier remplit l'écran), bien éclairé, sans ombre ni tampon dessus. Le téléphone lit les désignations et les prix ;
               vous vérifiez avant d'enregistrer.
             </p>
             <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ""; }} />
@@ -135,6 +138,12 @@ export function PriceScanner({ materials, costs, suppliers, onClose, onSaved }: 
 
         {step === "review" && (
           <div className="space-y-4">
+            {photoUrl && (
+              <details open className="rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900">
+                <summary className="cursor-pointer text-xs font-medium text-stone-500">Photo du bon (touchez pour ouvrir en grand)</summary>
+                <a href={photoUrl} target="_blank" rel="noreferrer"><img src={photoUrl} alt="Bon photographié" className="mt-2 max-h-56 w-full rounded-lg object-contain" /></a>
+              </details>
+            )}
             <div className="grid grid-cols-2 gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
               <label className="col-span-2 text-xs font-medium text-stone-500">Fournisseur
                 <Input list="scan-suppliers" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="Nom du fournisseur" />
@@ -144,7 +153,7 @@ export function PriceScanner({ materials, costs, suppliers, onClose, onSaved }: 
               <label className="text-xs font-medium text-stone-500">N° du bon<Input value={reference} onChange={(e) => setReference(e.target.value)} /></label>
             </div>
 
-            {rows.length === 0 && <Alert tone="warning">Aucune ligne reconnue. Reprenez la photo plus près et plus droite, ou ajoutez les lignes à la main.</Alert>}
+            {rows.length === 0 && <Alert tone="warning">Aucune ligne reconnue. Reprenez la photo de plus près, bien à plat, ou recopiez les lignes à la main en regardant la photo ci-dessus.</Alert>}
 
             {rows.map((r) => {
               const m = r.link ? library.find((x) => x.id === r.link) : undefined;

@@ -70,3 +70,31 @@ describe("totaux collés par l'OCR", () => {
     expect(r.lines).toHaveLength(1);
   });
 });
+
+describe("ticket de caisse avec colonnes Fard / PCS / P.U", () => {
+  const t = `MENA WOOD
+Type VENTE COMPTOIR
+Date mardi 01 décembre 2026
+Designation Fard PCS P.U
+Q MDF MEL SONOMA
+17*1220*2440MM-2F 3 1 4 300,00
+Q MDF BLANC 17*1220*2440- 1 1 3 800,00
+1FMM
+Total TTC à payer: 16 700,00
+Reçus: 16 700,00`;
+  const r = parseReceipt(t);
+  it("réunit les désignations sur deux lignes et lit le prix unitaire", () => {
+    expect(r.lines).toHaveLength(2);
+    expect(r.lines[0]).toMatchObject({ qty: 3, unit_price: 4300 });
+    expect(r.lines[0].description).toMatch(/^Q MDF MEL SONOMA 17\*1220\*2440MM-2F/);
+    expect(r.lines[1]).toMatchObject({ qty: 1, unit_price: 3800 });
+    expect(r.lines[1].description).toMatch(/BLANC.*1FMM/);
+  });
+  it("se contrôle avec le total du ticket", () => {
+    expect(r.total).toBe(16700);
+    expect(r.consistent).toBe(true);
+  });
+  it("écarte le bruit de l'OCR", () => {
+    expect(parseReceipt("7 ‘ ; O: cou CutS I Locé J Ce IN ex © 3 4 300,00").lines).toHaveLength(0);
+  });
+});
