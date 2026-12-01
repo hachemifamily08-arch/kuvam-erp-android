@@ -1,0 +1,114 @@
+KUVAM ERP - ETAPE 2 : MISE EN LIGNE
+===================================
+
+Ce dossier contient la premiere version de l'ERP : connexion, roles, menu,
+tableau de bord (vide pour l'instant), gestion des utilisateurs et des appareils.
+Les modules (clients, articles, factures...) arrivent aux etapes 3 a 5.
+
+MISE A JOUR DU 29/11/2026 : Claude a deja fait les etapes 1 et 2 via votre navigateur
+(regles de securite publiees, compte administrateur = hachemifamily08@gmail.com,
+application web "Kuvam ERP" ajoutee). Il ne reste que la publication (etape 3).
+Le fichier .env n'est plus obligatoire : une fois publie sur Firebase Hosting,
+l'ERP recupere sa configuration tout seul.
+
+Comptez environ 30 minutes la premiere fois.
+
+
+ETAPE 0 - Installer Node.js (une seule fois)
+--------------------------------------------
+https://nodejs.org  -> bouton "LTS" -> installer avec les options par defaut.
+
+
+ETAPE 1 - Reglages dans la console Firebase (une seule fois)
+------------------------------------------------------------
+Ouvrez https://console.firebase.google.com et choisissez le projet kuvam-gestion-ff01d.
+
+ a) Activer la connexion par mot de passe :
+    Menu de gauche "Authentication" > "Commencer" (si demande) > onglet
+    "Methode de connexion" > "Adresse e-mail/Mot de passe" > Activer > Enregistrer.
+
+ b) SAUVEGARDER VOS REGLES ACTUELLES (important) :
+    Menu "Firestore Database" > onglet "Regles". Selectionnez tout le texte,
+    copiez-le et collez-le dans un fichier "anciennes-regles.txt" que vous gardez.
+    Il servira a revenir en arriere en cas de probleme (voir ETAPE 6).
+
+ c) Recuperer la configuration de l'application web :
+    Roue dentee > "Parametres du projet" > onglet "General" > "Vos applications".
+    - S'il n'y a pas d'application Web (icone </>), cliquez "Ajouter une application"
+      > icone </> > nom : Kuvam ERP > "Enregistrer l'application" (ne cochez pas Hosting).
+    - Vous voyez un bloc "firebaseConfig" avec apiKey, authDomain, projectId...
+
+ d) Dans ce dossier, copiez le fichier ".env.example" et renommez la copie ".env".
+    Ouvrez ".env" avec le Bloc-notes et recopiez les valeurs du bloc firebaseConfig :
+      apiKey            -> VITE_FIREBASE_API_KEY
+      messagingSenderId -> VITE_FIREBASE_MESSAGING_SENDER_ID
+      appId             -> VITE_FIREBASE_APP_ID
+    (les autres lignes sont deja remplies ; verifiez qu'elles correspondent)
+
+ e) Cle de compte de service (pour creer les comptes administrateurs) :
+    "Parametres du projet" > onglet "Comptes de service" > "Generer une nouvelle
+    cle privee". Renommez le fichier telecharge en  cle-firebase.json  et placez-le
+    dans ce dossier. NE LE PARTAGEZ JAMAIS.
+
+
+ETAPE 2 - Creer les comptes administrateurs
+-------------------------------------------
+Double-cliquez sur OUTILS-ADMIN.bat (la premiere fois, l'installation prend
+quelques minutes). Choisissez 1, puis creez votre compte (ex. ghilas).
+Recommencez pour kenza si besoin. Choisissez 0 pour quitter.
+
+Les autres utilisateurs se creent ensuite directement dans l'ERP :
+Parametres > Nouvel utilisateur.
+
+
+ETAPE 3 - Publier l'ERP
+-----------------------
+Double-cliquez sur PUBLIER.bat. Le programme :
+  1. verifie et teste l'application,
+  2. la construit,
+  3. vous demande de vous connecter a votre compte Google (navigateur),
+     puis publie l'application ET les nouvelles regles de securite.
+Si une erreur apparait, rien n'est publie : envoyez le message a Claude.
+
+Adresse de l'ERP :  https://kuvam-gestion-ff01d.web.app
+
+
+ETAPE 4 - Premiere connexion sur chaque appareil
+------------------------------------------------
+Ouvrez l'adresse dans Chrome, connectez-vous, puis donnez un nom a l'appareil
+(ex. "PC bureau"). Il recoit une lettre (D, E...) utilisee dans les numeros
+de documents. Cette etape demande Internet, une seule fois.
+
+Pour l'installer comme une application :
+  - PC : cliquez sur l'icone d'installation a droite de la barre d'adresse
+         de Chrome (ou cherchez "Installer" dans le menu a 3 points).
+  - Telephone Android : menu de Chrome > "Ajouter a l'ecran d'accueil".
+
+
+ETAPE 5 - Verifier les anciennes applications (juste apres la publication)
+--------------------------------------------------------------------------
+Ouvrez l'ancien ERP Windows et l'application de pointage, et faites une
+operation simple dans chacune (pointer, ouvrir une commande). Elles doivent
+fonctionner comme avant : le mode transition laisse la base ouverte pour elles.
+
+
+ETAPE 6 - En cas de probleme avec les anciennes applications
+------------------------------------------------------------
+Console Firebase > Firestore Database > Regles : remplacez le texte par celui
+de "anciennes-regles.txt", puis cliquez "Publier". Tout redevient comme avant.
+Prevenez Claude pour corriger.
+
+
+APRES L'INSTALLATION
+--------------------
+- Supprimez cle-firebase.json du dossier (vous pourrez en regenerer une).
+- Pour changer le mot de passe d'un utilisateur : OUTILS-ADMIN.bat, choix 2.
+- Chaque utilisateur peut changer son mot de passe dans l'ERP : "Mon compte".
+
+
+JOUR DE LA BASCULE (plus tard)
+------------------------------
+Quand l'ancien ERP Windows et l'application de pointage seront arretes ou
+mis a jour : dans firestore.rules, remplacer "return true" par "return false"
+dans la fonction transition(), deplacer les salaires et les couts vers leurs
+collections protegees, puis relancer PUBLIER.bat. Claude preparera cette etape.

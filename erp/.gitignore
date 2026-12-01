@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+.env.local
+cle-firebase.json
+.firebase
+*.log

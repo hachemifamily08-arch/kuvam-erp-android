@@ -1,0 +1,23 @@
+{
+  "name": "Kuvam ERP",
+  "short_name": "Kuvam ERP",
+  "description": "Gestion Kuvam Décorations : ventes, stock, fabrication, factures",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#1c1917",
+  "lang": "fr",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Commandes", "url": "/commandes" },
+    { "name": "Ventes détail", "url": "/ventes" },
+    { "name": "Factures", "url": "/factures" },
+    { "name": "Fabrication", "url": "/fabrication" }
+  ]
+}
