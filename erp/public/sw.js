@@ -3,7 +3,7 @@
 // - Pages : réseau d'abord, sinon la dernière version gardée.
 // - Les données ne passent pas par ici : Firestore gère son propre cache hors ligne.
 
-const CACHE = "kuvam-erp-v3";
+const CACHE = "kuvam-erp-v4";
 const SHELL = ["/", "/index.html", "/patron.html", "/ouvrier.html", "/icon.svg", "/manifest.webmanifest", "/patron.webmanifest", "/ouvrier.webmanifest", "/__/firebase/init.json"];
 
 /** Page HTML à servir selon l'application (ERP, Patron, Atelier). */
@@ -56,4 +56,16 @@ self.addEventListener("fetch", (event) => {
         .catch(() => caches.match(req.mode === "navigate" ? pageFor(url.pathname) : req).then((hit) => hit || caches.match("/index.html"))),
     );
   }
+});
+
+// Toucher une notification : ouvrir (ou ramener devant) l'application.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) return c.focus();
+      return self.clients.openWindow(url);
+    }),
+  );
 });

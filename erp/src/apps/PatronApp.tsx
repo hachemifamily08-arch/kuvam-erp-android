@@ -4,6 +4,8 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Banknote, Check, ExternalLink, Factory, Home, PackageX, Phone, ShoppingCart, Tags, Truck, Wallet } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
+import { AlertCenter } from "./AlertCenter";
+import { progressEvents } from "../domain/alerts";
 import { canSeeCosts } from "../auth/roles";
 import { useCollection } from "../data/store";
 import type { Attendance, Carrier, Client, Expense, Invoice, Material, Order, Payment, Product, Purchase, Sale, Shipment, Task, Worker } from "../data/types";
@@ -29,7 +31,7 @@ function ErpLink({ to, children }: { to: string; children: React.ReactNode }) {
 }
 
 export function PatronApp() {
-  const { role } = useAuth();
+  const { role, member } = useAuth();
   const allowed = !!role && PATRON_ROLES.includes(role);
   const finance = canSeeCosts(role);
   const [tab, setTabState] = useState<TabKey>(() => (sessionStorage.getItem("kuvam.patron.tab") as TabKey) || "accueil");
@@ -137,6 +139,7 @@ export function PatronApp() {
     };
   }, [invoices.items, sales.items, payments.items, shipments.items, carriers.items, orders.items, clients.items, products.items, materials.items, tasks.items, workers.items, attendance.items, expenses.items, purchases.items, today, month]);
 
+  const alertEvents = useMemo(() => progressEvents(tasks.items, workers.items), [tasks.items, workers.items]);
   const loading = invoices.loading || orders.loading || tasks.loading;
 
   if (!allowed) {
@@ -159,6 +162,7 @@ export function PatronApp() {
   return (
     <MobileShell title="Kuvam Patron" icon="/icon-patron.svg" accent="bg-stone-900" tabs={tabs} tab={tab} onTab={setTab}
       headerExtra={<a href="/" target="_blank" rel="noreferrer" className="rounded-lg px-2 py-1 text-xs font-semibold ring-1 ring-white/40">ERP</a>}>
+      <AlertCenter uid={member?.uid ?? ""} events={alertEvents} ready={!tasks.loading && !workers.loading} icon="/icon-patron-192.png" />
       {loading && <div className="flex justify-center py-6"><Spinner /></div>}
 
       {tab === "accueil" && (

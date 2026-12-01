@@ -39,9 +39,9 @@ export async function launchProduction(order: Order, tasks: Omit<Task, "id">[], 
 export async function setTaskStatus(task: Task, status: "À faire" | "En cours" | "Fait", workerId?: number | null) {
   const now = localDateTime();
   const patch: Record<string, unknown> = { status };
-  if (status === "En cours") patch.started = task.started ?? now;
-  if (status === "Fait") { patch.started = task.started ?? now; patch.done = now; }
-  if (status === "À faire") { patch.started = null; patch.done = null; }
+  if (status === "En cours") { patch.started = task.started ?? now; patch.started_ts = Date.now(); patch.done = null; patch.done_ts = null; }
+  if (status === "Fait") { patch.started = task.started ?? now; patch.done = now; patch.done_ts = Date.now(); }
+  if (status === "À faire") { patch.started = null; patch.done = null; patch.started_ts = null; patch.done_ts = null; }
   if (workerId !== undefined) patch.worker_id = workerId;
   const batch = writeBatch(db);
   batch.update(doc(db, "tasks", task.id), patch);
@@ -80,6 +80,7 @@ export async function setTaskWorker(task: Task, workerId: number | null) {
   // Une tâche attribuée sans date va dans le planning du jour.
   const patch: Record<string, unknown> = { worker_id: workerId };
   if (workerId && !task.planned_date) patch.planned_date = localDate();
+  if (workerId && String(task.worker_id ?? "") !== String(workerId)) patch.assigned_ts = Date.now(); // alerte l'ouvrier
   const batch = writeBatch(db);
   batch.update(doc(db, "tasks", task.id), patch);
   await commitBatch(batch);
@@ -88,6 +89,8 @@ export async function setTaskWorker(task: Task, workerId: number | null) {
 /** Change le jour prévu d'une tâche dans le planning (null = pas de date). */
 export async function setTaskDate(task: Task, date: string | null) {
   const batch = writeBatch(db);
-  batch.update(doc(db, "tasks", task.id), { planned_date: date || null });
+  const patch: Record<string, unknown> = { planned_date: date || null };
+  if (date && task.worker_id && date !== task.planned_date) patch.assigned_ts = Date.now(); // jour changé : l'ouvrier est prévenu
+  batch.update(doc(db, "tasks", task.id), patch);
   await commitBatch(batch);
 }

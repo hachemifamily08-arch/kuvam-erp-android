@@ -309,6 +309,9 @@ export interface Task extends WithId {
   planned_date?: string | null; // jour prévu (AAAA-MM-JJ) dans le planning de l'ouvrier
   started?: string | null;
   done?: string | null;
+  assigned_ts?: number | null; // moment (ms) où la tâche a été attribuée : sert aux alertes
+  started_ts?: number | null;
+  done_ts?: number | null;
   company_id?: number;
 }
 

@@ -2,7 +2,7 @@
 // voit uniquement son planning du jour et coche chaque tâche dès qu'elle est finie (visible tout de suite par le patron).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ClipboardList, LogIn, LogOut, ScanLine, UserRound, X } from "lucide-react";
+import { Check, ClipboardList, LogIn, LogOut, Play, ScanLine, UserRound, X } from "lucide-react";
 import { useAuth, authErrorMessage } from "../../auth/AuthProvider";
 import { saveDocConfirmed, useCollection } from "../../data/store";
 import { setTaskStatus } from "../../data/production";
@@ -15,6 +15,8 @@ import { localDate, localDateTime } from "../../domain/dates";
 import { norm } from "../../domain/business";
 import { formatHours, monthSummary } from "../../domain/attendance";
 import { dayPlan, isLate, planProgress } from "../../domain/planning";
+import { AlertCenter } from "../../apps/AlertCenter";
+import { assignmentEvents } from "../../domain/alerts";
 import { PartsTable } from "../articles/PartsPanel";
 
 const isActive = (w: Worker) => w.active === undefined || Boolean(Number(w.active));
@@ -77,6 +79,9 @@ export function AtelierPage({ embedded = false }: { embedded?: boolean } = {}) {
     return pid ? parts.map.get(pid) : undefined;
   };
 
+  const alertEvents = useMemo(() => (personal ? assignmentEvents(tasks.items, personal) : []), [tasks.items, personal]);
+  const start = (t: Task) => run(t.id, () => setTaskStatus(t, "En cours"), "Tâche démarrée, le patron est prévenu.");
+
   const toggle = (t: Task) => {
     const done = t.status === "Fait";
     return run(t.id, () => setTaskStatus(t, done ? "À faire" : "Fait"), done ? undefined : "Bravo, tâche cochée.");
@@ -96,9 +101,11 @@ export function AtelierPage({ embedded = false }: { embedded?: boolean } = {}) {
           <div className="text-xs text-stone-500">
             {t.order_number || `Commande #${t.order_id}`}
             {isLate(t, today) && <span className="ml-2 font-semibold text-red-600">prévue le {t.planned_date!.slice(8, 10)}/{t.planned_date!.slice(5, 7)}</span>}
+            {t.status === "En cours" && <span className="ml-2 font-semibold text-amber-700 dark:text-amber-400">en cours{t.started ? ` depuis ${t.started.slice(11, 16)}` : ""}</span>}
             {done && t.done && <span className="ml-2 text-emerald-700 dark:text-emerald-400">faite à {t.done.slice(11, 16)}</span>}
           </div>
         </div>
+        {t.status === "À faire" && <Button variant="secondary" className="px-3 py-3" disabled={busy === t.id} onClick={() => start(t)} aria-label={`Démarrer ${t.step_name}`}><Play className="h-5 w-5" aria-hidden />Démarrer</Button>}
         {partsOf(t) && <Button variant="ghost" className="px-2 py-3" onClick={() => { touch(); setShowParts(t); }} aria-label="Voir les pièces"><ClipboardList className="h-5 w-5" aria-hidden /></Button>}
       </li>
     );
@@ -128,6 +135,7 @@ export function AtelierPage({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <div className="mx-auto max-w-lg" onPointerDown={touch}>
+      {personal && <AlertCenter uid={member?.uid ?? ""} events={alertEvents} ready={!tasks.loading} icon="/icon-atelier-192.png" />}
       <div className="mb-4 flex items-center gap-3">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-lg font-bold text-amber-900">{worker.name.slice(0, 1).toUpperCase()}</div>
         <div className="flex-1">
