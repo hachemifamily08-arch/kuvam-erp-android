@@ -1,0 +1,14 @@
+{
+  // ERP Kuvam : site (React) + API (Worker Hono) + base D1. Projet séparé du site kuvam-decoration.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kuvam-erp",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": { "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kuvam-erp", "database_id": "d8f73192-ef20-4901-9ab6-ec963b917f1c", "migrations_dir": "migrations" },
+    // Base de la boutique kuvam-decoration.com : l'ERP la LIT seulement (catalogue, commandes du site).
+    { "binding": "SHOP", "database_name": "kuvam-decoration", "database_id": "ca179719-1350-487d-8815-31860843a7f9" }
+  ],
+  "observability": { "enabled": true }
+}
