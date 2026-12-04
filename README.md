@@ -1,3 +1,5 @@
+> **Abandonné (04/12/2026)** : les applications Android (APK) et l'exécutable Windows ne sont plus publiés. L'ERP est utilisé uniquement comme site, avec /patron/ et /ouvrier/ installables depuis Chrome (PWA). Ce code est conservé pour mémoire.
+
 # Kuvam ERP — applications Android
 
 Deux applications Android qui ouvrent l'ERP de Kuvam Décorations en plein écran (Trusted Web Activity) :

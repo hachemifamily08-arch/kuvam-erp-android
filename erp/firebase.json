@@ -76,49 +76,6 @@
             "value": "no-cache"
           }
         ]
-      },
-      {
-        "source": "/.well-known/assetlinks.json",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ]
-      },
-      {
-        "source": "/apk/kuvam-patron.dat",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/vnd.android.package-archive"
-          },
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          },
-          {
-            "key": "Content-Disposition",
-            "value": "attachment; filename=\"kuvam-patron.apk\""
-          }
-        ]
-      },
-      {
-        "source": "/apk/kuvam-atelier.dat",
-        "headers": [
-          {
-            "key": "Content-Type",
-            "value": "application/vnd.android.package-archive"
-          },
-          {
-            "key": "Cache-Control",
-            "value": "no-cache"
-          },
-          {
-            "key": "Content-Disposition",
-            "value": "attachment; filename=\"kuvam-atelier.apk\""
-          }
-        ]
       }
     ]
   }
